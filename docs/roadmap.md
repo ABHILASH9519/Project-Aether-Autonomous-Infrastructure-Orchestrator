@@ -1,6 +1,6 @@
 # AETHER roadmap and release acceptance
 
-The project implements a local-first, approval-gated infrastructure orchestration platform. The first local release is defined by testable engineering invariants rather than a claim of production readiness. See the [release checklist](release-checklist.md) for the exact-revision gate.
+The project implements a local-first, approval-gated infrastructure orchestration platform. The first local release is defined by testable engineering invariants rather than a claim of production readiness. See the [release checklist](release-checklist.md) for the exact-revision gate and the [accepted local v1.0 record](releases/local-v1.0.md) for the final evidence.
 
 | Milestone | Current status | Evidence |
 | --- | --- | --- |
@@ -13,9 +13,9 @@ The project implements a local-first, approval-gated infrastructure orchestratio
 | Kubernetes PVCs, ingress isolation, GitOps digest delivery | Verified, including corrected worker recovery | [Corrected Kubernetes](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46153714212), [GitOps](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46138883618) |
 | Fixture mutual TLS | Verified | [TLS](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46138883612) |
 | Application-image HIGH/CRITICAL gate | Verified | [Enforced security gate](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46153759005) |
-| Three-broker Kafka process failover | Prior pass; exact-revision regression under retest | [Leader failover CI](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46153821637) |
+| Three-broker Kafka process failover | Verified at accepted release revision | [Leader failover CI](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157200118) |
 | Three-instance PostgreSQL primary failover | Verified | [Primary failover CI](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46154151065) |
-| Same-revision release gate | Implemented; validation pending | [Checklist](release-checklist.md) |
+| Same-revision release gate | Verified, 9/9 | [Exact-revision gate](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157173892) |
 
 ## Subsequent production-readiness work
 

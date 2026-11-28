@@ -13,3 +13,5 @@ AETHER is an integrated local engineering platform, not a production security pr
 Report security issues privately to the repository owner via GitHub's private vulnerability reporting if enabled. Do not publish exploitable secrets or personal data in issues. Production deployments require a separate threat model, credential management, dependency audit, least-privilege service accounts and isolation testing.
 
 The event-fabric image scan at revision d7bc25c reported zero HIGH/CRITICAL findings. CI now enforces that severity threshold for this image only; this is not a guarantee of security and does not cover infrastructure or automation images.
+
+The [accepted local revision](docs/releases/local-v1.0.md) passed the [enforced application-image security gate](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157195133) and [fixture mTLS integration](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157197622). This does not change the limitations above.

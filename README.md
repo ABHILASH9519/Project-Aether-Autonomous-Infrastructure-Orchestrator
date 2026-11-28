@@ -5,7 +5,7 @@
 
 [Architecture](#system-overview) · [Quick start](#quick-start-local-lab) · [Verification](#verification-matrix) · [Measured performance](#performance-testing) · [Operator demo](docs/runbooks/operator-demo.md)
 
-> **Status: integrated local engineering lab — durable workflows, policy gates, remediation, observability and GitOps.** AETHER is an experimental, local-first DevOps platform. Automated remediation is intentionally restricted to explicitly approved, allowlisted actions; this repository is not production-ready.
+> **Status: local v1.0 acceptance passed — all nine required workflows green at [f97de78](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/commit/f97de78530825b95724322547a875e362d282aa9).** AETHER is a local-first DevOps platform. Automated remediation is intentionally restricted to explicitly approved, allowlisted actions; this repository is not production-ready.
 
 **AETHER** is an open-source engineering project exploring how observable infrastructure events can become auditable, policy-gated operational workflows. It is built around a service-oriented control plane rather than a single dashboard.
 
@@ -20,7 +20,9 @@
 | Resilience | Duplicate-event suppression, dependency outage drills, retained PVCs and logical database restore |
 | Engineering evidence | Race tests, integration CI, measured load report, CycloneDX SBOM and vulnerability triage |
 
-**Verified baseline:** [Event fabric](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067786876) · [Immutable GitOps](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067787051) · [Kubernetes](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067477316) · [Security report](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067342671). CLI, audit and automatic evidence delivery passed in [run 46131801803](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46131801803). AETHER is a local lab, not a production automation product.
+**[Local v1.0 acceptance record](docs/releases/local-v1.0.md) · [9/9 successful exact-revision checks](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157173892) · [Machine-readable evidence](docs/releases/local-v1.0-evidence.json).**
+
+**Historical baseline:** [Event fabric](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067786876) · [Immutable GitOps](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067787051) · [Kubernetes](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067477316) · [Security report](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067342671). CLI, audit and automatic evidence delivery passed in [run 46131801803](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46131801803). AETHER is a local lab, not a production automation product.
 
 ## Quick start (local lab)
 
@@ -619,7 +621,7 @@ Two independent causal traces now cross durable PostgreSQL queue boundaries. No 
 
 ### Security remediation baseline
 
-Container builders and Go CI now target Go 1.26.11, a supported security-patched release ([upstream release history](https://go.dev/doc/devel/release)). The module's minimum Go language version is unchanged. The scan emits deduplicated package/CVE triage and available fixed versions for follow-up upgrades. This is the first mitigation step, not a claim that all 189 earlier findings are resolved. The [follow-up scan](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067342671) found 5 critical and 75 high entries, versus 8 and 181 previously. Remaining vulnerabilities require remediation.
+Container builders and Go CI now target Go 1.26.11, a supported security-patched release ([upstream release history](https://go.dev/doc/devel/release)). At that stage the module's minimum Go language version was unchanged; the later dependency upgrade requires Go 1.26. The scan emits deduplicated package/CVE triage and available fixed versions for follow-up upgrades. This is the first mitigation step, not a claim that all 189 earlier findings are resolved. The [follow-up scan](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067342671) found 5 critical and 75 high entries, versus 8 and 181 previously. Remaining vulnerabilities require remediation.
 
 Registry integration follow-up: manifest verification passed, but node image pulls failed due to the loopback alias. The GitOps workflow now explicitly configures the containerd CRI registry path and verifies each node can pull the digest before Argo CD installation. Full registry-based GitOps CI passed in [run 46067477513](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067477513).
 
@@ -646,7 +648,7 @@ flowchart TD
 
 ![Actual scanner findings before and after Go toolchain upgrade](docs/architecture/visuals/security-scan-comparison.svg)
 
-[Initial scan](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46065864664) and [follow-up scan](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067342671). Counts are scanner result entries, not unique CVEs or a security clearance. Remaining findings require dependency remediation.
+[Initial scan](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46065864664) and [follow-up scan](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46067342671). Counts are scanner result entries, not unique CVEs or a security clearance. Those historical findings were addressed by the subsequent dependency upgrade; see the enforced security gate below.
 
 ### Auditable operator experience
 
@@ -699,7 +701,7 @@ flowchart LR
  Wrong[Missing or wrong client identity] -. rejected .-> Fixture
 ```
 
-The optional [mutual TLS overlay](docs/architecture/fixture-mtls.md) uses TLS 1.3, a private lab CA, hostname verification and the executor URI SAN. A dedicated integration workflow tests approved repair and rejects missing/wrong client certificates. The base local lab remains plaintext; the overlay is not cluster-wide TLS. New CI pending.
+The optional [mutual TLS overlay](docs/architecture/fixture-mtls.md) uses TLS 1.3, a private lab CA, hostname verification and the executor URI SAN. A dedicated integration workflow tests approved repair and rejects missing/wrong client certificates. The base local lab remains plaintext; the overlay is not cluster-wide TLS. [Release TLS integration passed](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157197622).
 
 ## Application scaling and worker recovery
 
@@ -717,11 +719,11 @@ flowchart LR
  E2 --> Fixture
 ```
 
-The Helm chart now allows independently configured replicas for five application processes, retaining a singleton fixture. A dedicated Kubernetes drill scales consumer, relay and executor to two replicas, deletes one of each, runs a full approved repair and checks one durable incident effect. See [application scaling](docs/architecture/application-scaling.md). Single-node Kafka/PostgreSQL remain a limitation; new CI pending.
+The Helm chart now allows independently configured replicas for five application processes, retaining a singleton fixture. A dedicated Kubernetes drill scales consumer, relay and executor to two replicas, deletes one of each, runs a full approved repair and checks one durable incident effect. See [application scaling](docs/architecture/application-scaling.md). Default Kafka/PostgreSQL remain single-instance; separate HA profiles are documented below. [Release worker recovery passed](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157190024).
 
 ### Dependency remediation
 
-The [security dependency candidate](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46138764858) passed module verification, Go tests, vet and build. The exact generated module files are committed. Full integration and vulnerability rescan pending; the report-only scan is not yet an enforcing security gate.
+The [security dependency candidate](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46138764858) passed module verification, Go tests, vet and build. The exact generated module files are committed. [Release integration](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157185112) and [enforced vulnerability gate](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157195133) passed.
 
 Worker recovery passed once, then a later run exposed a transient 503 after pod deletion. The recovery drill now tests bounded same-ID publication retries while retaining the one-effect invariant; normal smoke tests remain strict. [Corrected worker recovery passed](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46153714212).
 
@@ -757,12 +759,26 @@ flowchart LR
  Operator[CloudNativePG] -->|Promote after failure| Standby1
 ```
 
-The optional [CloudNativePG deployment](docs/architecture/postgres-ha.md) uses three instances and required synchronous replication. Dedicated CI deletes the primary, compares durable incident/job/audit state after promotion and completes another workflow. The default chart remains single-instance. The new profile is not yet verified, and does not claim multi-node or multi-zone disaster recovery.
+The optional [CloudNativePG deployment](docs/architecture/postgres-ha.md) uses three instances and required synchronous replication. Dedicated CI deletes the primary, compares durable incident/job/audit state after promotion and completes another workflow. The default chart remains single-instance. [Release primary failover passed](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157202882); this does not claim multi-node or multi-zone disaster recovery.
 
 ## Release validation
 
-The [local release checklist](docs/release-checklist.md) defines nine required integration workflows. The [release candidate validation workflow](.github/workflows/release-validation.yml) triggers those workflows on manual dispatch or a change to the release gate itself, and checks that every one passes at the exact same main SHA. It rejects stale, missing, failed or skipped results, and uploads a run manifest. No release is tagged or published until validation and review. The [roadmap](docs/roadmap.md) distinguishes the local release from remaining production-readiness work.
+![Nine required release checks passed](docs/architecture/visuals/release-validation.svg)
+
+| Required workflow | Result | Evidence |
+| --- | --- | --- |
+| Control API | Passed | [46157182736](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157182736) |
+| Event fabric | Passed | [46157185112](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157185112) |
+| Configuration management | Passed | [46157187473](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157187473) |
+| Kubernetes lab | Passed | [46157190024](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157190024) |
+| Argo CD GitOps lab | Passed | [46157192527](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157192527) |
+| Supply chain evidence | Passed | [46157195133](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157195133) |
+| Fixture mutual TLS | Passed | [46157197622](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157197622) |
+| Kafka broker failover | Passed | [46157200118](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157200118) |
+| PostgreSQL primary failover | Passed | [46157202882](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157202882) |
+
+The [local release checklist](docs/release-checklist.md) defines nine required integration workflows. The [release candidate validation workflow](.github/workflows/release-validation.yml) triggers those workflows on manual dispatch or a change to the release gate itself, and checks that every one passes at the exact same main SHA. It rejects stale, missing, failed or skipped results, and uploads a run manifest. The exact-revision gate has passed. The accepted source revision and scope are recorded in Git; no GitHub Release object or tag has been created. The [roadmap](docs/roadmap.md) distinguishes the local release from remaining production-readiness work.
 
 ### Release candidate regression follow-up
 
-[Exact-revision validation at e773084](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46154119172) passed eight of nine checks, including [PostgreSQL primary failover](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46154151065). Kafka failed after the first approved repair and before the broker stop; the metadata lookup now captures complete CLI output and reports the selected leader, with bounded retries. The actual broker-stop and recovery assertions remain required. A new exact-revision validation is triggered by this fix. No release certification yet.
+[Exact-revision validation at e773084](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46154119172) passed eight of nine checks, including [PostgreSQL primary failover](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46154151065). Kafka failed after the first approved repair and before the broker stop; the metadata lookup now captures complete CLI output and reports the selected leader, with bounded retries. The actual broker-stop and recovery assertions remain required. The corrected [Kafka failover](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157200118) and [all nine release checks](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157173892) subsequently passed. The local release acceptance record is now committed.
