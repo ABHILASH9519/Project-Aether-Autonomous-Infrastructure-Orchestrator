@@ -763,6 +763,8 @@ The optional [CloudNativePG deployment](docs/architecture/postgres-ha.md) uses t
 
 ## Release validation
 
+[Release notes](docs/releases/RELEASE_NOTES.md) · [Verified release packaging workflow](.github/workflows/publish-local-release.yml). The packaging job independently rechecks all nine historical runs and the aggregate gate, builds CLI packages from the accepted source, verifies asset checksums, and publishes the formal release only after packaging succeeds.
+
 ![Nine required release checks passed](docs/architecture/visuals/release-validation.svg)
 
 | Required workflow | Result | Evidence |
@@ -777,7 +779,7 @@ The optional [CloudNativePG deployment](docs/architecture/postgres-ha.md) uses t
 | Kafka broker failover | Passed | [46157200118](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157200118) |
 | PostgreSQL primary failover | Passed | [46157202882](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157202882) |
 
-The [local release checklist](docs/release-checklist.md) defines nine required integration workflows. The [release candidate validation workflow](.github/workflows/release-validation.yml) triggers those workflows on manual dispatch or a change to the release gate itself, and checks that every one passes at the exact same main SHA. It rejects stale, missing, failed or skipped results, and uploads a run manifest. The exact-revision gate has passed. The accepted source revision and scope are recorded in Git; no GitHub Release object or tag has been created. The [roadmap](docs/roadmap.md) distinguishes the local release from remaining production-readiness work.
+The [local release checklist](docs/release-checklist.md) defines nine required integration workflows. The [release candidate validation workflow](.github/workflows/release-validation.yml) triggers those workflows on manual dispatch or a change to the release gate itself, and checks that every one passes at the exact same main SHA. It rejects stale, missing, failed or skipped results, and uploads a run manifest. The exact-revision gate has passed. The accepted source revision and scope are recorded in Git; the formal release packaging workflow publishes the exact accepted source revision; publication must be verified separately. The [roadmap](docs/roadmap.md) distinguishes the local release from remaining production-readiness work.
 
 ### Release candidate regression follow-up
 

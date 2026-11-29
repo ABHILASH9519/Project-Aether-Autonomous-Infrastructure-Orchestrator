@@ -8,4 +8,4 @@ The workflow requires Actions write permission to dispatch the checks with its r
 
 ## Accepted candidate
 
-[Local v1.0](releases/local-v1.0.md) passed all nine checks at `f97de78530825b95724322547a875e362d282aa9` in [run 46157173892](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157173892). Scope review is recorded in the acceptance document. No GitHub Release object or tag has been created.
+[Local v1.0](releases/local-v1.0.md) passed all nine checks at `f97de78530825b95724322547a875e362d282aa9` in [run 46157173892](https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator/actions/runs/46157173892). Scope review is recorded in the acceptance document. Formal release publication is handled separately by the [release packaging workflow](../../.github/workflows/publish-local-release.yml), which rechecks the accepted revision, packages source and CLI assets, and publishes only after checksums pass.

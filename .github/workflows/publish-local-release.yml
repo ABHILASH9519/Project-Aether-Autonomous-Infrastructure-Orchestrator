@@ -1,0 +1,69 @@
+name: Publish verified local release
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/publish-local-release.yml", "tests/package-local-release.sh"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aether-local-release-v1
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      revision: ${{ steps.package.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.11"
+          cache: false
+      - name: Verify acceptance evidence and package exact source
+        id: package
+        run: bash tests/package-local-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aether-v1.0.0-release
+          path: ${{ runner.temp }}/aether-release/
+          if-no-files-found: error
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REVISION: ${{ needs.package.outputs.revision }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: aether-v1.0.0-release
+          path: release
+      - name: Verify packages before publication
+        working-directory: release
+        run: sha256sum --check SHA256SUMS
+      - name: Publish immutable source reference and release assets
+        run: |
+          set -euo pipefail
+          test "$REVISION" = "$(jq -er .revision release/local-v1.0-evidence.json)"
+          test "$REVISION" = f97de78530825b95724322547a875e362d282aa9
+          if gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace it."
+            exit 1
+          fi
+          gh release create v1.0.0 --repo "$GITHUB_REPOSITORY" --target "$REVISION" --title "AETHER v1.0.0 — verified local release" --notes-file release/RELEASE_NOTES.md --draft
+          gh release upload v1.0.0 --repo "$GITHUB_REPOSITORY" release/*
+          gh release edit v1.0.0 --repo "$GITHUB_REPOSITORY" --draft=false
+          gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,assets
