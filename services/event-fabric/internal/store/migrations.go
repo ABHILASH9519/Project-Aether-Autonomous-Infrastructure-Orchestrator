@@ -25,7 +25,10 @@ var traceSchema string
 //go:embed 003_evidence_archive.sql
 var archiveSchema string
 
-var migrations = []migration{{1,baselineSchema},{2,traceSchema},{3,archiveSchema}}
+//go:embed 004_execution_control.sql
+var controlSchema string
+
+var migrations = []migration{{1,baselineSchema},{2,traceSchema},{3,archiveSchema},{4,controlSchema}}
 
 // Migrate serializes schema changes and commits each migration ledger entry
 // with its DDL. Existing installations without a ledger adopt the idempotent

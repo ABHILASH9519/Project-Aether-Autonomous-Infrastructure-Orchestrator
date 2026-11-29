@@ -11,6 +11,9 @@ import (
 )
 
 type fakeRepo struct { calls int; err error }
+func(f *fakeRepo) ExecutionControl(context.Context)(store.ExecutionControl,error){return store.ExecutionControl{},f.err}
+func(f *fakeRepo) SetExecutionControl(_ context.Context,v int64,paused bool,_ string)(store.ExecutionControl,error){f.calls++;return store.ExecutionControl{Paused:paused,Version:v+1},f.err}
+func(f *fakeRepo) ExecutionControlAudit(context.Context,int64)(store.ExecutionControlAuditPage,error){return store.ExecutionControlAuditPage{},f.err}
 func(f *fakeRepo) ArchiveStatus(context.Context,string)(store.ArchiveStatus,error){return store.ArchiveStatus{State:"pending",Attempts:2},f.err}
 func (f *fakeRepo) Audit(_ context.Context,_ string,after int64)(store.AuditPage,error){return store.AuditPage{Entries:[]store.AuditEntry{{Version:after+1,ActorRole:"operator"}}},f.err}
 func (f *fakeRepo) Job(context.Context,string)(store.Job,error){return store.Job{Status:"succeeded",Attempts:1},f.err}

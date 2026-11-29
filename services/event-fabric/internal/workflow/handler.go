@@ -19,6 +19,9 @@ import (
 )
 
 type Repository interface {
+	ExecutionControl(context.Context)(store.ExecutionControl,error)
+	SetExecutionControl(context.Context,int64,bool,string)(store.ExecutionControl,error)
+	ExecutionControlAudit(context.Context,int64)(store.ExecutionControlAuditPage,error)
 	Incident(context.Context,string)(store.Incident,error)
 	Job(context.Context,string)(store.Job,error)
 	Audit(context.Context,string,int64)(store.AuditPage,error)
@@ -36,6 +39,34 @@ func Handler(repo Repository, token, approver string, gate policy.Gate) (http.Ha
 	approvalDigest:=sha256.Sum256([]byte(approver))
 	mux:=http.NewServeMux()
 	mux.HandleFunc("GET /healthz",func(w http.ResponseWriter,r *http.Request){w.WriteHeader(http.StatusOK)})
+	mux.HandleFunc("GET /api/v1/execution-control",func(w http.ResponseWriter,r *http.Request){
+  c,err:=repo.ExecutionControl(r.Context())
+  respond(w,c,err)
+ })
+ mux.HandleFunc("GET /api/v1/execution-control/audit",func(w http.ResponseWriter,r *http.Request){
+  var after int64
+  if raw:=r.URL.Query().Get("after");raw!=""{
+   v,err:=strconv.ParseInt(raw,10,64)
+   if err!=nil||v<0{http.Error(w,"invalid audit cursor",400);return}
+   after=v
+  }
+  a,err:=repo.ExecutionControlAudit(r.Context(),after)
+  respond(w,a,err)
+ })
+ mux.HandleFunc("POST /api/v1/execution-control",func(w http.ResponseWriter,r *http.Request){
+  r.Body=http.MaxBytesReader(w,r.Body,4096)
+  d:=json.NewDecoder(r.Body);d.DisallowUnknownFields()
+  var cmd struct{ Version *int64 `json:"expected_version"`; Paused *bool `json:"paused"` }
+  if d.Decode(&cmd)!=nil||d.Decode(new(any))!=io.EOF||cmd.Version==nil||*cmd.Version<0||cmd.Paused==nil{http.Error(w,"invalid execution control request",400);return}
+  role,_:=r.Context().Value(roleKey{}).(string)
+  action:="resume_execution"
+  if *cmd.Paused{action="pause_execution"}
+  allowed,err:=gate.Allow(r.Context(),role,action)
+  if err!=nil{http.Error(w,"policy unavailable",503);return}
+  if !allowed{http.Error(w,"policy denied",403);return}
+  c,err:=repo.SetExecutionControl(r.Context(),*cmd.Version,*cmd.Paused,role)
+  respond(w,c,err)
+ })
 	mux.HandleFunc("GET /api/v1/incidents/{id}",func(w http.ResponseWriter,r *http.Request){
 		i,err:=repo.Incident(r.Context(),r.PathValue("id"))
 		respond(w,i,err)
@@ -102,6 +133,8 @@ func respond(w http.ResponseWriter,i any,err error){
 	if err!=nil{
 		switch{
 		case errors.Is(err,sql.ErrNoRows):http.Error(w,"resource not found",404)
+		case errors.Is(err,store.ErrRole):http.Error(w,"role denied",403)
+		case errors.Is(err,store.ErrExecutionPaused):http.Error(w,"execution paused",409)
 		case errors.Is(err,store.ErrVersion),errors.Is(err,lifecycle.ErrTransition):http.Error(w,"transition conflict",409)
 		default:http.Error(w,"storage unavailable",503)
 		}

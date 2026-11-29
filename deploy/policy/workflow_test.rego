@@ -31,3 +31,8 @@ test_approver_cannot_enqueue_lab if {
 test_live_lab_denied if {
 	not allow with input as {"mode":"live","role":"operator","action":"execute_lab"}
 }
+
+test_operator_pause if { allow with input as {"mode":"simulation","role":"operator","action":"pause_execution"} }
+test_operator_cannot_resume if { not allow with input as {"mode":"simulation","role":"operator","action":"resume_execution"} }
+test_approver_resume if { allow with input as {"mode":"simulation","role":"approver","action":"resume_execution"} }
+test_approver_cannot_pause if { not allow with input as {"mode":"simulation","role":"approver","action":"pause_execution"} }

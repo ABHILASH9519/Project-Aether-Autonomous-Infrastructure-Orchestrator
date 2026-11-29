@@ -21,6 +21,8 @@ func (s Store) RunJobWithTimeout(ctx context.Context,repair Repair,timeout time.
 	tx,err:=s.DB.BeginTx(ctx,nil)
 	if err!=nil{return false,err}
 	defer tx.Rollback()
+	allowed,err:=executionAllowed(ctx,tx)
+	if err!=nil || !allowed{return false,err}
 	var id string
 	var attempts int
 	var parent string

@@ -32,6 +32,11 @@ func (s Store) Transition(ctx context.Context,id string,expected int64,action,ro
 	tx,err:=s.DB.BeginTx(ctx,nil)
 	if err!=nil{return Incident{},err}
 	defer tx.Rollback()
+	if action=="execute_lab"{
+		allowed,err:=executionAllowed(ctx,tx)
+		if err!=nil{return Incident{},err}
+		if !allowed{return Incident{},ErrExecutionPaused}
+	}
 	var i Incident
 	err=tx.QueryRowContext(ctx,"SELECT correlation_id,state,version,event_count FROM incidents WHERE correlation_id=$1 FOR UPDATE",id).Scan(&i.ID,&i.State,&i.Version,&i.EventCount)
 	if err!=nil{return Incident{},err}
