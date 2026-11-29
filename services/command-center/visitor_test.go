@@ -4,7 +4,7 @@ func TestVisitorAllowlist(t *testing.T){
  for _,tc:=range []struct{method,path string;allowed bool}{
   {"GET","/kafka/api/clusters",true},{"GET","/kafka/api/clusters/aether/topics",true},{"GET","/kafka/api/clusters/aether/topics/aether.events.v1/messages",false},{"POST","/kafka/api/clusters/aether/topics",false},
   {"GET","/grafana/api/dashboards/uid/aether-http",true},{"GET","/grafana/api/admin/users",false},{"POST","/grafana/api/ds/query",true},{"DELETE","/grafana/api/dashboards/uid/aether-http",false},
-  {"GET","/jaeger/api/services",true},{"POST","/jaeger/api/traces",false},
+  {"GET","/argocd/api/v1/applications",true},{"POST","/argocd/api/v1/applications/aether-control-api/sync",false},{"GET","/argocd/api/v1/applications/aether-control-api/logs",false},{"GET","/jaeger/api/services",true},{"POST","/jaeger/api/traces",false},
  }{if got:=visitorAllowed(httptest.NewRequest(tc.method,tc.path,nil));got!=tc.allowed{t.Errorf("%s %s got %v",tc.method,tc.path,got)}}
 }
 func TestGrafanaQueryScope(t *testing.T){

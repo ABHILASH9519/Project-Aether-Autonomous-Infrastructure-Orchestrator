@@ -33,6 +33,15 @@ func visitorAllowed(r *http.Request)bool{
   if !read{return false}
   if strings.HasPrefix(path,"/jaeger/api/"){return jaegerAPI.MatchString(path)}
   return true
+ case strings.HasPrefix(path,"/argocd/"):
+  if !read{return false}
+  if strings.HasPrefix(path,"/argocd/api/"){
+   switch path{
+   case "/argocd/api/version","/argocd/api/v1/settings","/argocd/api/v1/session/userinfo","/argocd/api/v1/applications","/argocd/api/v1/applications/aether-control-api","/argocd/api/v1/applications/aether-control-api/resource-tree","/argocd/api/v1/applications/aether-control-api/managed-resources","/argocd/api/v1/projects/aether-lab":return true
+   default:return false
+   }
+  }
+  return true
  case strings.HasPrefix(path,"/kafka/"):
   if !read{return false}
   if strings.HasPrefix(path,"/kafka/api/"){
@@ -78,6 +87,7 @@ func withVisitors(next http.Handler)http.Handler{
   "/grafana":visitorProxy("http://grafana:3000","/grafana",true),
   "/jaeger":visitorProxy("http://jaeger:16686","/jaeger",false),
   "/kafka":visitorProxy("http://aether-kafka-ui:8080","/kafka",false),
+  "/argocd":visitorProxy("http://aether-gitops-host:8094","/argocd",false),
  }
  slots:=make(chan struct{},8)
  return http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){
