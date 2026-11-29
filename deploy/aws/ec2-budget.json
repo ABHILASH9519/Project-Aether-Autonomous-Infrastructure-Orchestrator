@@ -1,0 +1,269 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "AETHER v1.0 budget lab: no inbound, scheduled six hours daily, no changes to other instances",
+  "Parameters": {
+    "VpcId": {
+      "Type": "AWS::EC2::VPC::Id"
+    },
+    "SubnetId": {
+      "Type": "AWS::EC2::Subnet::Id"
+    },
+    "ImageId": {
+      "Type": "AWS::EC2::Image::Id"
+    }
+  },
+  "Resources": {
+    "LabSecurityGroup": {
+      "Type": "AWS::EC2::SecurityGroup",
+      "Properties": {
+        "GroupDescription": "AETHER isolated lab, outbound only; SSM access",
+        "VpcId": {
+          "Ref": "VpcId"
+        },
+        "SecurityGroupEgress": [
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 443,
+            "ToPort": 443,
+            "CidrIp": "0.0.0.0/0"
+          },
+          {
+            "IpProtocol": "tcp",
+            "FromPort": 80,
+            "ToPort": 80,
+            "CidrIp": "0.0.0.0/0"
+          }
+        ],
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "AETHER-Lab-Private"
+          }
+        ]
+      }
+    },
+    "InstanceRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "ec2.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole"
+            }
+          ]
+        },
+        "ManagedPolicyArns": [
+          {
+            "Fn::Sub": "arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore"
+          }
+        ]
+      }
+    },
+    "InstanceProfile": {
+      "Type": "AWS::IAM::InstanceProfile",
+      "Properties": {
+        "Roles": [
+          {
+            "Ref": "InstanceRole"
+          }
+        ]
+      }
+    },
+    "LabInstance": {
+      "Type": "AWS::EC2::Instance",
+      "Properties": {
+        "ImageId": {
+          "Ref": "ImageId"
+        },
+        "InstanceType": "t3.large",
+        "CreditSpecification": {
+          "CPUCredits": "standard"
+        },
+        "IamInstanceProfile": {
+          "Ref": "InstanceProfile"
+        },
+        "MetadataOptions": {
+          "HttpTokens": "required",
+          "HttpEndpoint": "enabled",
+          "HttpPutResponseHopLimit": 1
+        },
+        "NetworkInterfaces": [
+          {
+            "DeviceIndex": "0",
+            "AssociatePublicIpAddress": true,
+            "DeleteOnTermination": true,
+            "SubnetId": {
+              "Ref": "SubnetId"
+            },
+            "GroupSet": [
+              {
+                "Ref": "LabSecurityGroup"
+              }
+            ]
+          }
+        ],
+        "BlockDeviceMappings": [
+          {
+            "DeviceName": "/dev/sda1",
+            "Ebs": {
+              "VolumeType": "gp3",
+              "VolumeSize": 30,
+              "Encrypted": true,
+              "DeleteOnTermination": true
+            }
+          }
+        ],
+        "UserData": {
+          "Fn::Base64": "#!/bin/bash\nset -euo pipefail\numask 077\nexport DEBIAN_FRONTEND=noninteractive\napt-get update\napt-get install -y docker.io docker-compose-v2 git curl jq openssl ca-certificates make\nsystemctl enable --now docker\nif ! systemctl is-active --quiet snap.amazon-ssm-agent.amazon-ssm-agent.service && ! systemctl is-active --quiet amazon-ssm-agent.service; then\n  snap install amazon-ssm-agent --classic || snap start amazon-ssm-agent\nfi\ninstall -d -m 0750 /opt/aether\ngit clone --no-checkout https://github.com/ABHILASH9519/Project-Aether-Autonomous-Infrastructure-Orchestrator.git /opt/aether/source\ncd /opt/aether/source\ngit checkout --detach f97de78530825b95724322547a875e362d282aa9\ntest \"$(git rev-parse HEAD)\" = f97de78530825b95724322547a875e362d282aa9\ninstall -d -m 0700 /etc/aether\nprintf 'AETHER_OPERATOR_TOKEN=%s\\nAETHER_APPROVER_TOKEN=%s\\nAETHER_OTLP_ENDPOINT=http://jaeger:4318/v1/traces\\n' \"$(openssl rand -hex 32)\" \"$(openssl rand -hex 32)\" > /etc/aether/lab.env\nchmod 600 /etc/aether/lab.env\ncat > /etc/aether/ec2-overlay.yaml <<'EOF'\nservices:\n  kafka:\n    environment:\n      KAFKA_HEAP_OPTS: \"-Xms256m -Xmx512m\"\n  ingest:\n    image: aether-event-fabric:verified-local\n  consumer:\n    image: aether-event-fabric:verified-local\n  relay:\n    image: aether-event-fabric:verified-local\n  workflow:\n    image: aether-event-fabric:verified-local\n  executor:\n    image: aether-event-fabric:verified-local\n  fixture:\n    image: aether-event-fabric:verified-local\n  archiver:\n    image: aether-event-fabric:verified-local\n  prometheus:\n    command: [\"--config.file=/etc/prometheus/prometheus.yml\", \"--storage.tsdb.retention.time=3d\"]\nEOF\ndocker build --label org.opencontainers.image.revision=f97de78530825b95724322547a875e362d282aa9 -t aether-event-fabric:verified-local services/event-fabric\ndocker builder prune -f\ncat > /usr/local/sbin/aether-compose <<'EOF'\n#!/bin/bash\nset -euo pipefail\ncd /opt/aether/source\nexec docker compose --project-name aether-ec2 --env-file /etc/aether/lab.env -f deploy/compose/events.yaml -f /etc/aether/ec2-overlay.yaml --profile workflow --profile observability --profile cloud \"$@\"\nEOF\nchmod 0750 /usr/local/sbin/aether-compose\ncat > /etc/systemd/system/aether-lab.service <<'EOF'\n[Unit]\nDescription=AETHER verified local lab\nAfter=docker.service network-online.target\nWants=network-online.target\nRequires=docker.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nTimeoutStartSec=900\nTimeoutStopSec=180\nExecStart=/usr/local/sbin/aether-compose up -d --no-build\nExecStop=/usr/local/sbin/aether-compose stop -t 30\n[Install]\nWantedBy=multi-user.target\nEOF\nsystemctl daemon-reload\nsystemctl enable --now aether-lab.service\nfor i in $(seq 1 90); do\n  if curl --max-time 4 -fsS http://127.0.0.1:8081/readyz >/dev/null && curl --max-time 4 -fsS http://127.0.0.1:8082/readyz >/dev/null; then\n    touch /etc/aether/bootstrap-ready\n    exit 0\n  fi\n  sleep 3\ndone\necho 'AETHER API readiness failed' >&2\nexit 1\n"
+        },
+        "Tags": [
+          {
+            "Key": "Name",
+            "Value": "AETHER-Lab"
+          },
+          {
+            "Key": "Project",
+            "Value": "AETHER"
+          },
+          {
+            "Key": "Schedule",
+            "Value": "1800-0000-Asia-Kolkata"
+          }
+        ]
+      }
+    },
+    "ScheduleRole": {
+      "Type": "AWS::IAM::Role",
+      "Properties": {
+        "AssumeRolePolicyDocument": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Effect": "Allow",
+              "Principal": {
+                "Service": "scheduler.amazonaws.com"
+              },
+              "Action": "sts:AssumeRole",
+              "Condition": {
+                "StringEquals": {
+                  "aws:SourceAccount": {
+                    "Ref": "AWS::AccountId"
+                  }
+                },
+                "ArnLike": {
+                  "aws:SourceArn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/default"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "Policies": [
+          {
+            "PolicyName": "AetherInstanceOnly",
+            "PolicyDocument": {
+              "Version": "2012-10-17",
+              "Statement": [
+                {
+                  "Effect": "Allow",
+                  "Action": [
+                    "ec2:StartInstances",
+                    "ec2:StopInstances"
+                  ],
+                  "Resource": {
+                    "Fn::Sub": "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${LabInstance}"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "StartSchedule": {
+      "Type": "AWS::Scheduler::Schedule",
+      "Properties": {
+        "Name": "aether-lab-start",
+        "Description": "AETHER six-hour daily lab window",
+        "ScheduleExpression": "cron(0 18 * * ? *)",
+        "ScheduleExpressionTimezone": "Asia/Kolkata",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF"
+        },
+        "State": "ENABLED",
+        "Target": {
+          "Arn": {
+            "Fn::Sub": "arn:${AWS::Partition}:scheduler:::aws-sdk:ec2:startInstances"
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "ScheduleRole",
+              "Arn"
+            ]
+          },
+          "Input": {
+            "Fn::Sub": "{\"InstanceIds\":[\"${LabInstance}\"]}"
+          },
+          "RetryPolicy": {
+            "MaximumEventAgeInSeconds": 3600,
+            "MaximumRetryAttempts": 3
+          }
+        }
+      }
+    },
+    "StopSchedule": {
+      "Type": "AWS::Scheduler::Schedule",
+      "Properties": {
+        "Name": "aether-lab-stop",
+        "Description": "AETHER six-hour daily lab window",
+        "ScheduleExpression": "cron(0 0 * * ? *)",
+        "ScheduleExpressionTimezone": "Asia/Kolkata",
+        "FlexibleTimeWindow": {
+          "Mode": "OFF"
+        },
+        "State": "ENABLED",
+        "Target": {
+          "Arn": {
+            "Fn::Sub": "arn:${AWS::Partition}:scheduler:::aws-sdk:ec2:stopInstances"
+          },
+          "RoleArn": {
+            "Fn::GetAtt": [
+              "ScheduleRole",
+              "Arn"
+            ]
+          },
+          "Input": {
+            "Fn::Sub": "{\"InstanceIds\":[\"${LabInstance}\"]}"
+          },
+          "RetryPolicy": {
+            "MaximumEventAgeInSeconds": 3600,
+            "MaximumRetryAttempts": 3
+          }
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "InstanceId": {
+      "Value": {
+        "Ref": "LabInstance"
+      }
+    },
+    "Start": {
+      "Value": {
+        "Ref": "StartSchedule"
+      }
+    },
+    "Stop": {
+      "Value": {
+        "Ref": "StopSchedule"
+      }
+    }
+  }
+}
