@@ -1,28 +1,32 @@
-# Public visitor gateway only; EC2 hosts the actual services.
-app = "project-aether-autonomous-infrastructure-orchestrator"
-primary_region = "arn"
+# fly.toml app configuration file generated for project-aether-autonomous-infrastructure-orchestrator on 2026-11-29T20:38:18Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'project-aether-autonomous-infrastructure-orchestrator'
+primary_region = 'arn'
 
 [build]
-  dockerfile = "Dockerfile"
+  dockerfile = 'Dockerfile'
 
 [env]
-  AETHER_GATEWAY_MODE = "fly"
-  COMMAND_CENTER_ADDR = "0.0.0.0:8090"
+  AETHER_GATEWAY_MODE = 'fly'
+  COMMAND_CENTER_ADDR = '0.0.0.0:8090'
 
 [http_service]
   internal_port = 8090
   force_https = true
-  auto_stop_machines = "stop"
+  auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
 
   [[http_service.checks]]
-    method = "GET"
-    path = "/healthz"
-    interval = "30s"
-    timeout = "5s"
-    grace_period = "10s"
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '10s'
+    method = 'GET'
+    path = '/healthz'
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "256mb"
+  size = 'shared-cpu-1x'
+  memory = '256mb'
