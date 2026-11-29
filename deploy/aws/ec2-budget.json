@@ -1,6 +1,6 @@
 {
   "AWSTemplateFormatVersion": "2010-09-09",
-  "Description": "AETHER v1.0 budget lab: no inbound, scheduled six hours daily, no changes to other instances",
+  "Description": "AETHER v1.0 budget lab: Free Tier eligible x86 instance, no inbound, six hours daily",
   "Parameters": {
     "VpcId": {
       "Type": "AWS::EC2::VPC::Id"
@@ -80,10 +80,7 @@
         "ImageId": {
           "Ref": "ImageId"
         },
-        "InstanceType": "t3.large",
-        "CreditSpecification": {
-          "CPUCredits": "standard"
-        },
+        "InstanceType": "m7i-flex.large",
         "IamInstanceProfile": {
           "Ref": "InstanceProfile"
         },
