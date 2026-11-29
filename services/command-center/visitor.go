@@ -3,6 +3,7 @@ package main
 import (
  "bytes"
  "encoding/json"
+ "fmt"
  "io"
  "net/http"
  "net/http/httputil"
@@ -71,6 +72,8 @@ func visitorProxy(target,prefix string,strip bool)*httputil.ReverseProxy{
  p.Director=func(r *http.Request){
   original(r)
   if strip{r.URL.Path=strings.TrimPrefix(r.URL.Path,prefix)}
+  if prefix=="/argocd" && (r.URL.Path=="/argocd/applications" || strings.HasPrefix(r.URL.Path,"/argocd/applications/")){r.URL.Path="/argocd/";r.URL.RawPath=""}
+  if prefix=="/argocd"{r.Header.Del("Accept-Encoding")}
   r.Host=u.Host
   for _,h:=range []string{"Authorization","Cookie","X-Grafana-Org-Id","X-WEBAUTH-USER","X-Forwarded-User","X-Forwarded-Email","X-Forwarded-Host","X-Forwarded-Proto"}{r.Header.Del(h)}
   r.Header.Set("X-Forwarded-Proto","https")
@@ -78,8 +81,31 @@ func visitorProxy(target,prefix string,strip bool)*httputil.ReverseProxy{
  tr:=http.DefaultTransport.(*http.Transport).Clone()
  tr.Proxy=nil;tr.ResponseHeaderTimeout=8*time.Second
  p.Transport=tr
- p.ModifyResponse=func(r *http.Response)error{r.Header.Del("Set-Cookie");return nil}
+ p.ModifyResponse=func(r *http.Response)error{
+  r.Header.Del("Set-Cookie")
+  if prefix=="/argocd" && strings.Contains(r.Header.Get("Content-Type"),"text/html") && r.StatusCode==http.StatusOK {
+   return rewriteArgoHTML(r)
+  }
+  return nil
+ }
  return p
+}
+
+// Argo CD's observed index response used <base href="/"> even with
+// server.rootpath configured. Preserve its native SPA but root asset and
+// navigation URLs at the visitor prefix. Upstream gzip is transparently
+// decoded by the transport after removing the incoming Accept-Encoding.
+func rewriteArgoHTML(r *http.Response)error{
+ body,err:=io.ReadAll(io.LimitReader(r.Body,2*1024*1024+1))
+ r.Body.Close()
+ if err!=nil{return err}
+ if len(body)>2*1024*1024{return fmt.Errorf("Argo CD index too large")}
+ body=bytes.ReplaceAll(body,[]byte(`<base href="/">`),[]byte(`<base href="/argocd/">`))
+ r.Body=io.NopCloser(bytes.NewReader(body))
+ r.ContentLength=int64(len(body))
+ r.Header.Del("Content-Length")
+ r.Header.Del("ETag")
+ return nil
 }
 
 func withVisitors(next http.Handler)http.Handler{

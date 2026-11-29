@@ -1,5 +1,5 @@
 package main
-import("net/http/httptest";"strings";"testing")
+import("net/http";"net/http/httptest";"strings";"testing";"io")
 func TestVisitorAllowlist(t *testing.T){
  for _,tc:=range []struct{method,path string;allowed bool}{
   {"GET","/kafka/api/clusters",true},{"GET","/kafka/api/clusters/aether/topics",true},{"GET","/kafka/api/clusters/aether/topics/aether.events.v1/messages",false},{"POST","/kafka/api/clusters/aether/topics",false},
@@ -13,4 +13,11 @@ func TestGrafanaQueryScope(t *testing.T){
   {`{"queries":[{"datasource":{"uid":"other"},"expr":"aether_http_requests_total"}]}`,false},
   {`{"queries":[{"datasource":{"uid":"aether-prometheus"},"expr":"up"}]}`,false},
  }{if validGrafanaQuery(httptest.NewRequest("POST","/grafana/api/ds/query",strings.NewReader(tc.body)))!=tc.ok{t.Errorf("bad scope: %s",tc.body)}}
+}
+
+func TestArgoBasePath(t *testing.T){
+ r:=&http.Response{StatusCode:200,Header:http.Header{"Content-Type":[]string{"text/html"}},Body:io.NopCloser(strings.NewReader(`<!doctype html><base href="/"><script src="main.js"></script>`))}
+ if err:=rewriteArgoHTML(r);err!=nil{t.Fatal(err)}
+ b,err:=io.ReadAll(r.Body);if err!=nil{t.Fatal(err)}
+ if !strings.Contains(string(b),`<base href="/argocd/">`){t.Fatal(string(b))}
 }

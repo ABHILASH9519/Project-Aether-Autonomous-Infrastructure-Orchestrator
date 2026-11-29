@@ -23,7 +23,8 @@ if ! docker run -d --name aether-command-center --restart unless-stopped --netwo
 fi
 for i in $(seq 1 15); do
  if curl --max-time 4 -fsS "$AETHER_PUBLIC_URL/argocd/api/v1/applications" | jq -e 'any(.items[]?; .metadata.name=="aether-control-api" and .status.sync.status=="Synced" and .status.health.status=="Healthy")'; then
-  curl --max-time 6 -fsS "$AETHER_PUBLIC_URL/argocd/applications" >/dev/null
+  curl --max-time 6 -fsS "$AETHER_PUBLIC_URL/argocd/" | grep -F '<base href="/argocd/">' >/dev/null
+  curl --max-time 6 -fsS "$AETHER_PUBLIC_URL/argocd/api/v1/applications/aether-control-api/resource-tree" | jq -e 'any(.nodes[]?; .kind=="Deployment" and .name=="aether-control-api")'
   test "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$AETHER_PUBLIC_URL/argocd/api/v1/applications/aether-control-api/sync")" = 403
   echo VERIFIED_NATIVE_ARGOCD
   exit 0
