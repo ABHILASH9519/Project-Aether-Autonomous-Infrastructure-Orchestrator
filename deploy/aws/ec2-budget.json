@@ -132,7 +132,7 @@
           },
           {
             "Key": "Schedule",
-            "Value": "1800-0000-Asia-Kolkata"
+            "Value": "0900-1500-Asia-Kolkata"
           }
         ]
       }
@@ -191,7 +191,7 @@
       "Properties": {
         "Name": "aether-lab-start",
         "Description": "AETHER six-hour daily lab window",
-        "ScheduleExpression": "cron(0 18 * * ? *)",
+        "ScheduleExpression": "cron(0 9 * * ? *)",
         "ScheduleExpressionTimezone": "Asia/Kolkata",
         "FlexibleTimeWindow": {
           "Mode": "OFF"
@@ -222,7 +222,7 @@
       "Properties": {
         "Name": "aether-lab-stop",
         "Description": "AETHER six-hour daily lab window",
-        "ScheduleExpression": "cron(0 0 * * ? *)",
+        "ScheduleExpression": "cron(0 15 * * ? *)",
         "ScheduleExpressionTimezone": "Asia/Kolkata",
         "FlexibleTimeWindow": {
           "Mode": "OFF"
