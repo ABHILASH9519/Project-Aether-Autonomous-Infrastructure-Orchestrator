@@ -35,7 +35,7 @@ var checks=[]check{
  {"Fixture","http://fixture:8083/healthz","Synthetic repair adapter"},
  {"Prometheus","http://prometheus:9090/-/ready","Metrics query service"},
  {"Grafana","http://grafana:3000/api/health","Dashboard service"},
- {"Jaeger","http://jaeger:16686/","Tracing interface"},
+ {"Jaeger","http://jaeger:16686/jaeger/","Tracing interface"},
  {"LocalStack","http://localstack:4566/_localstack/health","Emulator HTTP health; not an archive verification"},
 }
 var metrics=[]metric{
@@ -117,6 +117,6 @@ func main(){
  c.refresh(context.Background())
  go func(){t:=time.NewTicker(15*time.Second);defer t.Stop();for range t.C{c.refresh(context.Background())}}()
  addr:=os.Getenv("COMMAND_CENTER_ADDR");if addr==""{addr=":8090"}
- s:=&http.Server{Addr:addr,Handler:c.handler(),ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:8*time.Second,IdleTimeout:30*time.Second,MaxHeaderBytes:8192}
+ s:=&http.Server{Addr:addr,Handler:withVisitors(c.handler()),ReadHeaderTimeout:3*time.Second,ReadTimeout:5*time.Second,WriteTimeout:8*time.Second,IdleTimeout:30*time.Second,MaxHeaderBytes:8192}
  log.Fatal(s.ListenAndServe())
 }
