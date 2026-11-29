@@ -1,0 +1,75 @@
+name: Fly visitor gateway deployment
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/fly-deploy.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: aether-fly-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FLY_APP: project-aether-autonomous-infrastructure-orchestrator
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check app-scoped deployment credential
+        id: credential
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Deployment not attempted. Configure the repository Actions secret FLY_API_TOKEN and run this workflow manually."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build and verify local gateway
+        run: |
+          docker build -t aether-fly-deploy:check .
+          docker run -d --name aether-fly-check -p 127.0.0.1:18090:8090 aether-fly-deploy:check
+          trap 'docker rm -f aether-fly-check' EXIT
+          for i in {1..30}; do
+            if curl --max-time 3 -fsS http://127.0.0.1:18090/healthz; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18090/healthz
+          curl -fsS http://127.0.0.1:18090/ | grep -F 'Live backend currently unavailable'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18090/api/v1/status)" = 503
+      - name: Install Fly CLI
+        if: steps.credential.outputs.ready == 'true'
+        uses: superfly/flyctl-actions/setup-flyctl@98172f70657cb3e15db199af139be99bd3e61200
+      - name: Deploy existing app without creating an HA pair
+        if: steps.credential.outputs.ready == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          flyctl status -a "$FLY_APP"
+          flyctl deploy -a "$FLY_APP" --config fly.toml --local-only --ha=false --yes
+          flyctl status -a "$FLY_APP"
+      - name: Verify public gateway and report backend readiness
+        if: steps.credential.outputs.ready == 'true'
+        run: |
+          url="https://$FLY_APP.fly.dev"
+          curl --retry 5 --retry-all-errors --retry-delay 3 --max-time 20 -fsS "$url/healthz"
+          curl --max-time 20 -fsS "$url/" >/dev/null
+          code=$(curl --max-time 20 -sS -o /tmp/aether-status.json -w '%{http_code}' "$url/api/v1/status")
+          if [ "$code" = 503 ]; then
+            echo "::notice::Gateway reachable; EC2 backend unavailable. This is not a live-dashboard verification."
+          elif [ "$code" = 200 ]; then
+            jq -e '(.Services|type=="array") and (.Metrics|type=="array")' /tmp/aether-status.json >/dev/null
+            echo "::notice::Gateway and backend status endpoint reachable. Native browser views still require verification."
+          else
+            echo "::error::Unexpected backend status HTTP $code"
+            exit 1
+          fi
+          echo "Portal: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Record blocked deployment
+        if: steps.credential.outputs.ready != 'true'
+        run: |
+          echo "Local Docker smoke test passed. Fly deployment skipped: FLY_API_TOKEN not configured." >> "$GITHUB_STEP_SUMMARY"
