@@ -113,6 +113,13 @@ func(c *collector) handler()http.Handler{
  })
 }
 func main(){
+ if os.Getenv("AETHER_GATEWAY_MODE")=="fly"{
+  origin,err:=parseGatewayOrigin(os.Getenv("AETHER_BACKEND_ORIGIN"),os.Getenv("FLY_APP_NAME"));if err!=nil{log.Fatal(err)}
+  addr:=os.Getenv("COMMAND_CENTER_ADDR");if addr==""{addr=":8090"}
+  s:=&http.Server{Addr:addr,Handler:newFlyGateway(origin),ReadHeaderTimeout:3*time.Second,ReadTimeout:8*time.Second,WriteTimeout:20*time.Second,IdleTimeout:30*time.Second,MaxHeaderBytes:8192}
+  log.Fatal(s.ListenAndServe())
+  return
+ }
  c:=newCollector()
  c.refresh(context.Background())
  go func(){t:=time.NewTicker(15*time.Second);defer t.Stop();for range t.C{c.refresh(context.Background())}}()

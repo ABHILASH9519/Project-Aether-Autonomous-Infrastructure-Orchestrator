@@ -1,0 +1,28 @@
+# Public visitor gateway only; EC2 hosts the actual services.
+app = "project-aether-autonomous-infrastructure-orchestrator"
+primary_region = "arn"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  AETHER_GATEWAY_MODE = "fly"
+  COMMAND_CENTER_ADDR = "0.0.0.0:8090"
+
+[http_service]
+  internal_port = 8090
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

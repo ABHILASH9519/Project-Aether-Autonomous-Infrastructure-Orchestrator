@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!services/
+!services/command-center/
+!services/command-center/go.mod
+!services/command-center/main.go
+!services/command-center/visitor.go
+!services/command-center/gateway.go
+!services/command-center/dashboard.html

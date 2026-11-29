@@ -9,3 +9,6 @@ A separate, optional CloudFormation stack grants only outbound TCP 7844 to Cloud
 
 ## Native views
 The EC2 native-dashboard overlay adds Kafbat Kafka UI v1.5.1 (digest pinned), Grafana subpath and Jaeger base path. The Go visitor gateway permits only fixed upstreams and selected read endpoints, denies Kafka message browsing and writes, restricts Grafana query bodies, and bounds concurrent requests. Native admin controls remain private. Argo CD is a separate Kubernetes deployment and must not be shown as running until independently verified. Temporary URL remains dependent on the tunnel and EC2 schedule. CI and browser/API verification required.
+
+## Fly.io public gateway
+See [Fly visitor gateway](fly-visitor-gateway.md). The root Dockerfile and fly.toml deploy only the lightweight public gateway. Native dashboards require a stable EC2 visitor origin; an unavailable backend is reported honestly.

@@ -2,7 +2,7 @@ name: Command Center
 on:
   push:
     branches: [main]
-    paths: ["services/command-center/**", ".github/workflows/command-center.yml"]
+    paths: ["services/command-center/**", "Dockerfile", ".dockerignore", "fly.toml", ".github/workflows/command-center.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,3 +22,17 @@ jobs:
       - run: go test -race ./...
       - run: go vet ./...
       - run: docker build -t aether-command-center:ci .
+      - name: Build and smoke test Fly root gateway
+        working-directory: .
+        run: |
+          docker build -t aether-fly-gateway:ci .
+          docker run -d --name aether-fly-ci -p 127.0.0.1:18090:8090 aether-fly-gateway:ci
+          trap 'docker rm -f aether-fly-ci' EXIT
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:18090/healthz; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18090/healthz
+          curl -fsS http://127.0.0.1:18090/ | grep -F 'Live backend currently unavailable'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18090/api/v1/status)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:18090/argocd/api/v1/applications/aether-control-api/sync)" = 403
