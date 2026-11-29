@@ -1,24 +1,7 @@
-# Contributing
+# Contribution and branch policy
 
-Thank you for contributing to AETHER.
+AETHER is maintained directly on the main branch at the repository owner's request. Do not create development branches for this repository. Keep commits focused, verify the remote main HEAD after pushing, inspect the GitHub Actions results, and fix failures with additional commits to main. Never rewrite main history or disable a test to obtain a passing build.
 
-1. Open an issue describing intended behavior, relevant threat model and acceptance tests.
-2. Use a small feature branch; do not combine architecture changes with unrelated refactors.
-3. For Go changes, run `gofmt -w .`, `go vet ./...` and `go test -race ./...` inside the service.
-4. Update API/event contracts and ADRs whenever changing a public interface.
-5. Prefer local fixtures and mocks over live cloud or public API dependencies.
-6. Do not commit credentials, customer data, or unsafe unapproved remediation.
-7. Mark unfinished capabilities **planned**; do not claim production readiness.
+The two historical feature branches were compared with main before retirement; both have zero unique commits. The narrowly scoped retirement workflow checks their exact historical SHA and merged ancestry and uses an atomic, lease-protected ref deletion. It cannot delete main or an unexpected branch. The workflow verifies that main remains unchanged.
 
-## Development
-
-```bash
-cd services/control-api
-go run ./cmd/server
-# In another terminal:
-curl -fsS http://localhost:8080/healthz
-curl -fsS http://localhost:8080/readyz
-curl -fsS http://localhost:8080/api/v1/info
-```
-
-Alternatively: `docker compose -f deploy/compose/compose.yaml up --build`.
+For a new release candidate, follow the [exact-revision checklist](docs/release-checklist.md). A published release tag is a source reference, not a development branch; retain it.
