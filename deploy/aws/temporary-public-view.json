@@ -1,0 +1,37 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Optional temporary public read-only Command Center tunnel; no inbound access",
+  "Parameters": {
+    "LabSecurityGroupId": {
+      "Type": "AWS::EC2::SecurityGroup::Id"
+    }
+  },
+  "Resources": {
+    "TunnelRegionOne": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Properties": {
+        "GroupId": {
+          "Ref": "LabSecurityGroupId"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 7844,
+        "ToPort": 7844,
+        "CidrIp": "198.41.192.0/24",
+        "Description": "Cloudflare Tunnel region1 HTTPS connector"
+      }
+    },
+    "TunnelRegionTwo": {
+      "Type": "AWS::EC2::SecurityGroupEgress",
+      "Properties": {
+        "GroupId": {
+          "Ref": "LabSecurityGroupId"
+        },
+        "IpProtocol": "tcp",
+        "FromPort": 7844,
+        "ToPort": 7844,
+        "CidrIp": "198.41.200.0/24",
+        "Description": "Cloudflare Tunnel region2 HTTPS connector"
+      }
+    }
+  }
+}
